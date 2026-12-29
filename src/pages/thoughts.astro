@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+import Card from "../components/Card.astro";
+import { published } from "../site";
+const notes = (await published()).filter((e) => e.id.startsWith("thoughts/"));
+---
+
+<Base section="thoughts">
+  <div id="rows">
+    {notes.map((entry) => (
+      <Card entry={entry} />
+    ))}
+  </div>
+  {!notes.length && (
+    <div class="empty">
+      <h2>暂时还没有随想</h2>
+      <a href="/rss.xml">通过 RSS 订阅更新 →</a>
+    </div>
+  )}
+</Base>

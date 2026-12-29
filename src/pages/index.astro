@@ -1,0 +1,118 @@
+---
+import Base from "../layouts/Base.astro";
+import Card from "../components/Card.astro";
+import { published } from "../site";
+const posts = (await published()).filter((e) => e.id.startsWith("blog/"));
+const defaults = ["人工智能", "前端开发", "系统设计", "开发工具"];
+const topics = [
+  "",
+  ...new Set([...defaults, ...posts.map((p) => p.data.category)]),
+];
+const paths = [
+  "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z",
+  "M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18",
+  "M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5",
+  "M14 4a6 6 0 0 0-7 8L2 17l5 5 5-6a6 6 0 0 0 8-7l-4 4-5-5z",
+  "M5 19L19 5M6 5h13v13",
+];
+---
+
+<Base section="blog">
+  <div class="layout">
+    <aside>
+      <h2>知识分区</h2>
+      <nav id="topics" aria-label="知识分区">
+        {topics.map((topic, i) => (
+          <a
+            href={topic ? "/?topic=" + encodeURIComponent(topic) : "/"}
+            data-topic={topic}
+            aria-current={i === 0 ? "true" : undefined}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={paths[i <= 4 ? i : 0]} />
+            </svg>
+            {topic || "全部文章"}
+            <span>
+              {posts.filter((p) => !topic || p.data.category === topic).length}
+            </span>
+          </a>
+        ))}
+      </nav>
+    </aside>
+    <section>
+      <div class="heading">
+        <h2 id="listTitle" aria-live="polite">
+          全部文章
+        </h2>
+        <button id="sort" hidden>
+          最新发布 ↓
+        </button>
+      </div>
+      <div id="rows">
+        {posts.map((entry) => (
+          <Card entry={entry} />
+        ))}
+      </div>
+      <div class="empty" hidden={posts.length > 0}>
+        <h3>{posts.length ? "这个分区还没有文章" : "第一篇手记还在准备中"}</h3>
+        {posts.length ? (
+          <a href="/">查看全部文章 →</a>
+        ) : (
+          <>
+            <p>想了解这个网站是怎么搭建的？</p>
+            <a href="/projects/">浏览开源项目 →</a>
+          </>
+        )}
+      </div>
+    </section>
+  </div>
+</Base>
+<script>
+  const topics = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>("[data-topic]"),
+  );
+  const list = document.querySelector("#rows")!;
+  const cards = Array.from(
+    list.querySelectorAll<HTMLElement>("[data-category]"),
+  );
+  const sort = document.querySelector<HTMLButtonElement>("#sort")!;
+  function update() {
+    const params = new URLSearchParams(location.search);
+    const topic =
+      topics.find((a) => a.dataset.topic === params.get("topic"))?.dataset
+        .topic || "";
+    const asc = params.get("order") === "asc";
+    for (const link of topics) {
+      if (link.dataset.topic === topic)
+        link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+      const url = new URL(link.href);
+      if (asc) url.searchParams.set("order", "asc");
+      else url.searchParams.delete("order");
+      link.href = url.href;
+    }
+    document.querySelector("#listTitle")!.textContent = topic || "全部文章";
+    const visible = cards.filter((c) => !topic || c.dataset.category === topic);
+    list.replaceChildren(...(asc ? visible.reverse() : visible));
+    document.querySelector<HTMLElement>(".empty")!.hidden = visible.length > 0;
+    sort.hidden = visible.length < 2;
+    sort.textContent = asc ? "最早发布 ↑" : "最新发布 ↓";
+  }
+  for (const link of topics)
+    link.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      history.pushState(null, "", link.href);
+      update();
+    });
+  sort.onclick = () => {
+    const url = new URL(location.href);
+    if (url.searchParams.has("order")) url.searchParams.delete("order");
+    else url.searchParams.set("order", "asc");
+    history.pushState(null, "", url);
+    update();
+  };
+  window.addEventListener("popstate", update);
+  update();
+</script>

@@ -1,0 +1,43 @@
+---
+import { render } from "astro:content";
+import {
+  published,
+  sections,
+  dateText,
+  type Section,
+  type Entry,
+} from "../site";
+import Base from "../layouts/Base.astro";
+export async function getStaticPaths() {
+  return (await published()).map((entry) => ({
+    params: { path: entry.id },
+    props: { entry },
+  }));
+}
+interface Props {
+  entry: Entry;
+}
+const { entry } = Astro.props;
+const { data } = entry;
+const section = entry.id.split("/")[0] as Section;
+const { Content } = await render(entry);
+---
+
+<Base
+  section={section}
+  title={data.title}
+  description={data.description}
+  article
+>
+  <article class="prose">
+    <a href={sections[section][1]}>← {sections[section][0]}</a>
+    <h1>{data.title}</h1>
+    <p class="metadata">
+      {data.category}　·　
+      <time datetime={data.publishedAt.toISOString()}>
+        {dateText(data.publishedAt)}
+      </time>
+    </p>
+    <Content />
+  </article>
+</Base>

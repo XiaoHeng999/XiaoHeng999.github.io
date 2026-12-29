@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+import Card from "../components/Card.astro";
+import { github, published } from "../site";
+const projects = (await published()).filter((e) =>
+  e.id.startsWith("projects/"),
+);
+---
+
+<Base section="projects">
+  <div id="rows">
+    {projects.map((entry) => (
+      <Card entry={entry} />
+    ))}
+  </div>
+  <a class="more" href={github + "?tab=repositories"}>
+    在 GitHub 查看全部仓库 ↗
+  </a>
+</Base>

@@ -1,0 +1,20 @@
+---
+import { type Entry, dateText } from "../site";
+interface Props {
+  entry: Entry;
+}
+const {
+  entry: { id, data },
+} = Astro.props;
+---
+
+<a class="row" href={`/${id}/`} data-category={data.category}>
+  <strong>{data.title}</strong>
+  <span>{data.category}</span>
+  <time datetime={data.publishedAt.toISOString()}>
+    {dateText(data.publishedAt)}
+  </time>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 19L19 5M6 5h13v13" />
+  </svg>
+</a>

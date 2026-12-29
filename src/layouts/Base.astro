@@ -1,0 +1,130 @@
+---
+import "../styles/site.css";
+import { github, sections, published, type Section } from "../site";
+interface Props {
+  section: Section;
+  title?: string;
+  description?: string;
+  article?: boolean;
+}
+const { section, article = false } = Astro.props;
+const { title = sections[section][2], description = sections[section][3] } =
+  Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+const entries = await published();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title} · XiaoHeng</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="XiaoHeng" />
+    <meta name="theme-color" content="#f5f7f7" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="canonical" href={url} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="XiaoHeng"
+      href="/rss.xml"
+    />
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta property="og:url" content={url} />
+    <meta property="og:description" content={description} />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      跳到内容
+    </a>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="/" translate="no">
+          <i aria-hidden="true"></i>XiaoHeng
+        </a>
+        <nav aria-label="主导航">
+          {Object.entries(sections).map(([key, [label, path]]) => (
+            <a href={path} aria-current={section === key ? "page" : undefined}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div class="tools">
+          <button id="search" aria-label="搜索全站" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="M15 15l6 6" />
+            </svg>
+          </button>
+          <a href={github} translate="no">
+            GitHub ↗
+          </a>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main" tabindex="-1">
+      {!article && (
+        <div class="hero">
+          <div>
+            <h1>{title}</h1>
+            <p id="subtitle">{description}</p>
+          </div>
+        </div>
+      )}
+      <slot />
+    </main>
+    <footer class="wrap">
+      © XiaoHeng　·　<a href="/rss.xml">RSS 订阅</a>
+    </footer>
+    <dialog aria-label="搜索全站">
+      <form method="dialog">
+        <button aria-label="关闭">×</button>
+      </form>
+      <input
+        type="search"
+        aria-label="搜索标题、分类或摘要"
+        placeholder="搜索标题、分类或摘要…"
+        autocomplete="off"
+      />
+      <div id="detail">
+        {entries.map(({ id, data }) => (
+          <a
+            href={`/${id}/`}
+            data-key={[data.title, data.category, data.description]
+              .join(" ")
+              .toLowerCase()}
+          >
+            {data.title}
+          </a>
+        ))}
+        <p role="status" hidden>
+          没有匹配的内容，请换个关键词。
+        </p>
+      </div>
+    </dialog>
+    <script>
+      const dialog = document.querySelector("dialog")!;
+      const input = dialog.querySelector("input")!;
+      function search() {
+        let count = 0;
+        for (const link of dialog.querySelectorAll<HTMLAnchorElement>("a")) {
+          link.hidden = !link.dataset.key!.includes(
+            input.value.trim().toLowerCase(),
+          );
+          if (!link.hidden) count++;
+        }
+        dialog.querySelector("p")!.hidden = count > 0;
+      }
+      document.querySelector("#search")!.addEventListener("click", () => {
+        input.value = "";
+        search();
+        dialog.showModal();
+        input.focus();
+      });
+      input.addEventListener("input", search);
+    </script>
+  </body>
+</html>
